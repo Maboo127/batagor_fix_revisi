@@ -1,0 +1,76 @@
+
+# =====================================
+# ENVIRONMENT DAN KREDENSIAL
+# =====================================
+.env
+.env.*
+!.env.example
+/auth.json
+
+# =====================================
+# EDITOR DAN TOOLS DEVELOPMENT
+# =====================================
+.phpactor.json
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+_ide_helper.php
+AGENTS.md
+
+# =====================================
+# DATA PRIVAT DAN BUKTI PEMBAYARAN
+# =====================================
+/storage/app/private/
+/storage/app/public/payment-proofs/
+/storage/app/public/bukti-pembayaran/
+
+# =====================================
+# DATABASE DAN BACKUP LOKAL
+# =====================================
+*.sqlite
+*.sqlite3
+*.sql
+*.sql.gz
+*.bak
+*.zip
+
+# =====================================
+# LOG, CACHE DAN FILE SEMENTARA
+# =====================================
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.phpunit.result.cache
+
+/storage/logs/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/pail
+/storage/*.key
+/bootstrap/cache/*.php
+
+# =====================================
+# DEPENDENCIES
+# =====================================
+/vendor/
+/node_modules/
+
+# =====================================
+# HASIL BUILD FRONTEND
+# =====================================
+/public/build
+/public/hot
+/public/storage
+/public/fonts-manifest.dev.json
+
+# =====================================
+# FILE LOKAL LARAVEL
+# =====================================
+Homestead.json
+Homestead.yaml
