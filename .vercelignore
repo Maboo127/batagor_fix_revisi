@@ -1,0 +1,5 @@
+/node_modules
+/vendor
+/.env
+/tests
+/LAPORAN_UAS.md
