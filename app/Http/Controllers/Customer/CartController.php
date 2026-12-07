@@ -29,6 +29,8 @@ class CartController extends Controller
             'quantity' => ['required', 'integer', 'min:1', 'max:50'],
             'customizations' => ['sometimes', 'array'],
             'customizations.*' => ['integer'],
+            'customization_quantities' => ['sometimes', 'array'],
+            'customization_quantities.*' => ['integer', 'min:0', 'max:20'],
             'item_notes' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -63,7 +65,24 @@ class CartController extends Controller
             }
         }
 
-        $unitPrice = (float) $product->price + (float) ($variant?->price_adjustment ?? 0) + (float) $customizations->sum('extra_price');
+        $quantities = $validated['customization_quantities'] ?? [];
+        $mappedCustomizations = $customizations->map(function ($option) use ($quantities): array {
+            $qty = $option->group_type === 'multiple'
+                ? max(1, min(20, (int) ($quantities[$option->id] ?? 1)))
+                : 1;
+            $extraPrice = (float) $option->extra_price * $qty;
+
+            return [
+                'id' => $option->id,
+                'group_name' => $option->group_name,
+                'option_name' => $qty > 1 ? "{$qty}× {$option->option_name}" : $option->option_name,
+                'quantity' => $qty,
+                'extra_price' => $extraPrice,
+            ];
+        })->values();
+
+        $customizationTotal = (float) $mappedCustomizations->sum('extra_price');
+        $unitPrice = (float) $product->price + (float) ($variant?->price_adjustment ?? 0) + $customizationTotal;
         $key = (string) Str::uuid();
         $cart = $request->session()->get('cart', []);
         $cart[$key] = [
@@ -76,13 +95,8 @@ class CartController extends Controller
             'quantity' => (int) $validated['quantity'],
             'base_price' => (float) $product->price,
             'variant_adjustment' => (float) ($variant?->price_adjustment ?? 0),
-            'customizations' => $customizations->map(fn ($option) => [
-                'id' => $option->id,
-                'group_name' => $option->group_name,
-                'option_name' => $option->option_name,
-                'extra_price' => (float) $option->extra_price,
-            ])->values()->all(),
-            'customization_total' => (float) $customizations->sum('extra_price'),
+            'customizations' => $mappedCustomizations->all(),
+            'customization_total' => $customizationTotal,
             'unit_price' => $unitPrice,
             'line_total' => $unitPrice * (int) $validated['quantity'],
             'item_notes' => $validated['item_notes'] ?? null,

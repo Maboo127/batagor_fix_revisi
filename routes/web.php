@@ -24,6 +24,7 @@ Route::get('/order/{orderNumber}/payment', [OrderController::class, 'payment'])-
 Route::post('/order/{orderNumber}/payment/evidence', [OrderController::class, 'uploadEvidence'])->middleware('throttle:5,1')->name('order.payment.evidence');
 Route::get('/order/{orderNumber}', [OrderController::class, 'show'])->name('order.show');
 Route::get('/order/{orderNumber}/receipt', [OrderController::class, 'receipt'])->name('order.receipt');
+Route::delete('/order/{orderNumber}/cancel', [OrderController::class, 'cancel'])->name('order.cancel');
 
 Route::get('/admin/login', fn () => redirect()->route('owner.login'))->name('admin.login');
 Route::post('/admin/login', fn () => redirect()->route('owner.login'));
@@ -39,6 +40,7 @@ Route::prefix('owner')->name('owner.')->middleware(['auth', 'role:owner'])->grou
     Route::get('/dashboard', fn () => redirect()->route('owner.module', ['module' => 'orders']))->name('dashboard');
     Route::get('/modul/{module}', [InternalModuleController::class, 'owner'])->name('module');
     Route::patch('/orders/{order}/status', [InternalModuleController::class, 'updateOrder'])->name('orders.update');
+    Route::delete('/orders/{order}', [InternalModuleController::class, 'destroyOrder'])->name('orders.destroy');
     Route::post('/orders/{order}/cash-paid', [InternalModuleController::class, 'markCashPaid'])->name('orders.cash-paid');
     Route::post('/payments/{payment}/verify', [InternalModuleController::class, 'verifyPayment'])->name('payments.verify');
     Route::get('/payments/{payment}/evidence', [InternalModuleController::class, 'paymentEvidence'])->name('payments.evidence');

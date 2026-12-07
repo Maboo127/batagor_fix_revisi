@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Customer;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Enums\PaymentStatus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,21 +21,36 @@ class OrderController extends Controller
     public function track(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'order_number' => ['required', 'string', 'max:80'],
-            'customer_phone' => ['required', 'string', 'max:30'],
+            'queue_number' => ['required', 'string', 'max:20'],
         ], [
-            'order_number.required' => 'Nomor pesanan wajib diisi.',
-            'customer_phone.required' => 'Nomor WhatsApp wajib diisi.',
+            'queue_number.required' => 'Nomor antrean wajib diisi.',
         ]);
 
+        $rawInput = trim($validated['queue_number']);
+        $digits = preg_replace('/\D+/', '', $rawInput);
+
+        if ($digits === '' || $digits === null) {
+            return back()->withInput()->withErrors([
+                'queue_number' => 'Nomor antrean harus berupa angka, misalnya 001 atau 1.',
+            ]);
+        }
+
+        $queueNumber = (int) ltrim($digits, '0');
+        $paddedCode = str_pad((string) $queueNumber, 3, '0', STR_PAD_LEFT);
+
         $order = Order::query()
-            ->where('order_number', trim($validated['order_number']))
-            ->where('customer_phone', trim($validated['customer_phone']))
+            ->where(function ($query) use ($queueNumber, $paddedCode, $rawInput): void {
+                $query->where('queue_number', $queueNumber)
+                    ->orWhere('queue_code', $paddedCode)
+                    ->orWhere('queue_code', $rawInput);
+            })
+            ->orderByDesc('queue_date')
+            ->orderByDesc('id')
             ->first();
 
-        if (!$order) {
+        if (! $order) {
             return back()->withInput()->withErrors([
-                'tracking' => 'Pesanan tidak ditemukan. Periksa kembali nomor pesanan dan nomor WhatsApp yang digunakan saat checkout.',
+                'queue_number' => 'Pesanan dengan nomor antrean tersebut tidak ditemukan.',
             ]);
         }
 
@@ -140,5 +156,32 @@ class OrderController extends Controller
             ->firstOrFail();
 
         return view('customer.receipt', compact('order'));
+    }
+
+    public function cancel(string $orderNumber): RedirectResponse
+    {
+        $order = Order::query()
+            ->where('order_number', $orderNumber)
+            ->with('payments')
+            ->firstOrFail();
+
+        if ($order->payment_status === PaymentStatus::Paid) {
+            return back()->withErrors([
+                'payment' => 'Pesanan yang sudah lunas tidak dapat dibatalkan.',
+            ]);
+        }
+
+        DB::transaction(function () use ($order): void {
+            foreach ($order->payments as $payment) {
+                if ($payment->evidence_path && Storage::disk('local')->exists($payment->evidence_path)) {
+                    Storage::disk('local')->delete($payment->evidence_path);
+                }
+            }
+
+            $order->delete();
+        });
+
+        return redirect()->route('menu.index')
+            ->with('status', 'Pesanan berhasil dibatalkan dan dihapus dari database.');
     }
 }

@@ -53,7 +53,14 @@
                 <button type="submit" class="mt-4 w-full rounded-xl bg-orange-500 px-5 py-3 font-bold text-white hover:bg-orange-600">Kirim Bukti Pembayaran</button>
             </form>
         @endif
-        <a href="{{ route('order.show', $order->order_number) }}" class="mt-4 block text-center text-sm font-bold text-orange-600">Lihat status pesanan</a>
+        <div class="mt-5 flex flex-col gap-3">
+            <a href="{{ route('order.show', $order->order_number) }}" class="block text-center text-sm font-bold text-orange-600">Lihat status pesanan</a>
+            <form method="POST" action="{{ route('order.cancel', $order->order_number) }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan pesanan ini? Pesanan akan dihapus dari sistem.')">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="w-full rounded-xl border border-rose-200 bg-rose-50 px-5 py-3 text-sm font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">Batalkan Pesanan</button>
+            </form>
+        </div>
     </div>
 </div>
 @endsection

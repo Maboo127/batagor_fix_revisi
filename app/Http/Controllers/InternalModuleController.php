@@ -76,6 +76,32 @@ class InternalModuleController extends Controller
         return back()->with('status','Status pesanan berhasil diperbarui.');
     }
 
+    public function destroyOrder(Order $order): RedirectResponse
+    {
+        abort_unless(
+            $order->status === OrderStatus::Cancelled,
+            422,
+            'Hanya pesanan yang sudah dibatalkan yang dapat dihapus.'
+        );
+
+        $orderNumber = $order->order_number;
+
+        DB::transaction(function () use ($order): void {
+            $order->loadMissing('payments');
+            foreach ($order->payments as $payment) {
+                if ($payment->evidence_path && Storage::disk('local')->exists($payment->evidence_path)) {
+                    Storage::disk('local')->delete($payment->evidence_path);
+                }
+            }
+
+            $order->delete();
+        });
+
+        AuditLog::record('order.deleted', 'Pesanan dibatalkan '.$orderNumber.' dihapus dari database.');
+
+        return back()->with('status', 'Pesanan '.$orderNumber.' berhasil dihapus.');
+    }
+
 
     public function paymentEvidence(Payment $payment)
     {

@@ -60,6 +60,13 @@
                     @endforeach
                 </select><button class="rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white dark:bg-orange-600">Update</button>
             </form>
+            @if($order->status === \App\Enums\OrderStatus::Cancelled)
+                <form method="POST" action="{{ route('owner.orders.destroy', $order) }}" onsubmit="return confirm('Hapus permanen pesanan yang dibatalkan ini dari database?')" class="mt-2">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="w-full rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">Hapus Pesanan Dibatalkan</button>
+                </form>
+            @endif
         </article>
     @empty
         <div class="col-span-full rounded-2xl border border-dashed p-10 text-center text-sm text-slate-500">Belum ada pesanan masuk.</div>

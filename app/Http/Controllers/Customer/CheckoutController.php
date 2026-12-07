@@ -72,7 +72,11 @@ class CheckoutController extends Controller
                         ->firstOrFail();
                 }
 
-                $customizationIds = collect($item['customizations'] ?? [])->pluck('id');
+                $customizationQuantities = collect($item['customizations'] ?? [])
+                    ->mapWithKeys(fn (array $choice): array => [
+                        (int) $choice['id'] => max(1, min(20, (int) ($choice['quantity'] ?? 1))),
+                    ]);
+                $customizationIds = $customizationQuantities->keys();
                 $customizations = $product->customizations()
                     ->whereIn('id', $customizationIds)
                     ->where('is_available', true)
@@ -82,7 +86,13 @@ class CheckoutController extends Controller
                     abort(422, 'Pilihan kustomisasi berubah. Periksa keranjang.');
                 }
 
-                $customizationTotal = (float) $customizations->sum('extra_price');
+                $customizationTotal = (float) $customizations->sum(function ($customization) use ($customizationQuantities): float {
+                    $qty = $customization->group_type === 'multiple'
+                        ? ($customizationQuantities[$customization->id] ?? 1)
+                        : 1;
+
+                    return (float) $customization->extra_price * $qty;
+                });
                 $unitPrice = (float) $product->price
                     + (float) ($variant?->price_adjustment ?? 0)
                     + $customizationTotal;
@@ -92,7 +102,7 @@ class CheckoutController extends Controller
                 $estimatedCogs += $unitCogs * (int) $item['quantity'];
 
                 $resolvedItems[] = compact(
-                    'product', 'variant', 'customizations', 'customizationTotal',
+                    'product', 'variant', 'customizations', 'customizationQuantities', 'customizationTotal',
                     'unitPrice', 'lineTotal', 'unitCogs', 'item'
                 );
             }
@@ -147,11 +157,14 @@ class CheckoutController extends Controller
                 ]);
 
                 foreach ($resolved['customizations'] as $customization) {
+                    $qty = $customization->group_type === 'multiple'
+                        ? ($resolved['customizationQuantities'][$customization->id] ?? 1)
+                        : 1;
                     $orderItem->customizations()->create([
                         'product_customization_id' => $customization->id,
                         'group_name' => $customization->group_name,
-                        'option_name' => $customization->option_name,
-                        'extra_price' => $customization->extra_price,
+                        'option_name' => $qty > 1 ? "{$qty}× {$customization->option_name}" : $customization->option_name,
+                        'extra_price' => (float) $customization->extra_price * $qty,
                     ]);
                 }
             }
