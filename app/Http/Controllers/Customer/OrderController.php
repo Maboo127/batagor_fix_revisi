@@ -20,8 +20,12 @@ class OrderController extends Controller
 
     public function track(Request $request): RedirectResponse
     {
+        if (! $request->filled('queue_number') && $request->filled('tracking_key')) {
+            $request->merge(['queue_number' => $request->input('tracking_key')]);
+        }
+
         $validated = $request->validate([
-            'queue_number' => ['required', 'string', 'max:20'],
+            'queue_number' => ['required', 'string', 'max:120'],
         ], [
             'queue_number.required' => 'Nomor antrean wajib diisi.',
         ]);
